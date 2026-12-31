@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ROHAM DRIVE — Prototype</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:#090d13;color:#f4f6f8;font-family:Tahoma,Arial,sans-serif;overflow:hidden;touch-action:none}
+  canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .brand{position:absolute;top:18px;left:22px;font:700 18px Arial;letter-spacing:3px;color:#fff}
+  .brand span{color:#c49a63}
+  .panel{pointer-events:auto;position:absolute;top:64px;right:18px;width:min(330px,calc(100vw - 36px));padding:20px;background:rgba(10,15,22,.88);border:1px solid #34404d;border-radius:14px;backdrop-filter:blur(12px)}
+  h1{font-size:21px;margin:0 0 7px} .sub{font-size:12px;color:#aab4c0;line-height:1.8;margin-bottom:17px}
+  label{display:block;font-size:12px;color:#c7d0da;margin:13px 0 6px}
+  select,button{width:100%;padding:11px;border-radius:8px;border:1px solid #465362;background:#17212c;color:white;font:inherit}
+  button{background:#b48754;border:0;color:#10151b;font-weight:bold;cursor:pointer;margin-top:12px}
+  button.secondary{background:#25313e;color:#eef2f6}
+  #help{position:absolute;bottom:18px;left:18px;background:rgba(10,15,22,.78);border:1px solid #34404d;border-radius:10px;padding:11px 14px;font-size:12px;line-height:1.9;color:#d4dbe2}
+  #speed{position:absolute;bottom:18px;right:18px;background:rgba(10,15,22,.8);border:1px solid #34404d;border-radius:12px;padding:12px 18px;min-width:112px;text-align:center}
+  #speed strong{font:700 30px Arial;color:#d8b17e} #speed small{display:block;color:#aab4c0}
+  #notice{position:absolute;top:18px;right:18px;color:#b8c2cc;font-size:11px}
+  #touch{display:none;position:absolute;bottom:22px;left:18px;gap:9px;pointer-events:auto;direction:ltr}
+  #touch button{width:62px;height:62px;margin:0;border-radius:16px;background:#182634df;color:#fff;border:1px solid #7a8998;font-size:20px;touch-action:none;user-select:none}
+  #touch button:active{background:#b48754;color:#10151b}
+  #orientation{display:none;position:fixed;inset:0;z-index:20;background:#080d13;color:white;align-items:center;justify-content:center;text-align:center;padding:28px;font-size:18px;line-height:2}
+  #orientation .phone{font-size:42px;display:block;margin-bottom:10px}
+  @media(max-width:900px) and (orientation:landscape){
+    .panel{top:12px;right:12px;width:220px;padding:12px}
+    .panel h1{font-size:17px}.sub{font-size:10px;margin-bottom:8px}
+    label{margin:7px 0 4px}select,button{padding:8px;font-size:12px}
+    #help{font-size:10px;bottom:10px;left:10px;padding:7px 10px}
+    #speed{bottom:10px;right:10px;padding:8px 13px}
+    #touch{display:flex;bottom:12px;left:12px}
+    #touch button{width:54px;height:54px}
+  }
+  @media(max-width:900px) and (orientation:portrait){
+    #orientation{display:flex}
+  }
+  @media(min-width:901px){#touch{display:none}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="brand">ROHAM <span>DRIVE</span></div>
+  <div id="notice">نسخه آزمایشی ۰.۱</div>
+  <section class="panel" id="menu">
+    <h1>رانندگی آزاد</h1>
+    <div class="sub">خودروی آزمایشی با تناسبات تقریبی Toyota RAV4 مدل ۲۰۱۷؛ مدل رسمی سازنده هنوز وارد نشده است.</div>
+    <label for="quality">کیفیت گرافیک</label>
+    <select id="quality">
+      <option value="low">Low — اقتصادی</option>
+      <option value="medium" selected>Medium — متعادل</option>
+      <option value="high">High — بالا</option>
+      <option value="ultra">Ultra — بسیار بالا</option>
+    </select>
+    <label for="rideHeight">ارتفاع خودرو</label>
+    <select id="rideHeight">
+      <option value="low">پایین</option>
+      <option value="normal" selected>عادی</option>
+      <option value="high">بالا</option>
+    </select>
+    <label for="driveMode">حالت رانندگی</label>
+    <select id="driveMode">
+      <option value="eco">Eco — اقتصادی</option>
+      <option value="normal" selected>Normal — عادی</option>
+      <option value="sport">Sport — اسپرت</option>
+      <option value="sportplus">Sport+ — اسپرت پلاس</option>
+    </select>
+    <label for="environment">محیط آزمایشی</label>
+    <select id="environment">
+      <option value="city">حاشیه شهر</option>
+      <option value="forest">جاده جنگلی</option>
+      <option value="mountain">جاده کوهستانی</option>
+    </select>
+    <button id="start">شروع رانندگی</button>
+    <button class="secondary" id="camera">تغییر دوربین: بیرونی</button>
+    <button class="secondary" id="audio">صدای موتور: روشن</button>
+    <button class="secondary" id="horn">بوق (H)</button>
+    <button class="secondary" id="reset">بازنشانی خودرو</button>
+    <div class="sub" style="margin:12px 0 0">این بازسازی هندسی ساده است؛ برای جزئیات دقیق‌تر باید فایل سه‌بعدی دارای مجوز وارد شود.</div>
+  </section>
+  <div id="help">کنترل: W / ↑ گاز · S / ↓ ترمز و دنده‌عقب<br>A / ← و D / → فرمان · Space ترمز دستی · H بوق<br>C تغییر دوربین: بیرونی / کابین</div>
+  <div id="speed"><strong id="kmh">۰</strong><small>کیلومتر بر ساعت</small><small id="trafficState" style="margin-top:5px;color:#e6c27a">چراغ: سبز</small></div>
+  <div id="touch">
+    <button data-key="a" aria-label="فرمان چپ">◀</button>
+    <button data-key="d" aria-label="فرمان راست">▶</button>
+    <button data-key="s" aria-label="ترمز">■</button>
+    <button data-key="w" aria-label="گاز">▲</button>
+  </div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9db5c6);
+scene.fog = new THREE.Fog(0x9db5c6, 75, 260);
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 500);
+camera.position.set(0,5,10);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe5f2ff,0x536044,2.0));
+const sun = new THREE.DirectionalLight(0xffedcf,2.2);
+sun.position.set(-35,60,25); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+
+const groundMat = new THREE.MeshStandardMaterial({color:0x536b4a,roughness:1});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600,600),groundMat);
+ground.rotation.x=-Math.PI/2; ground.position.y=-.12; ground.receiveShadow=true; scene.add(ground);
+
+const roadMat = new THREE.MeshStandardMaterial({color:0x30363c,roughness:.95});
+const road = new THREE.Mesh(new THREE.PlaneGeometry(13,420),roadMat);
+road.rotation.x=-Math.PI/2; road.position.set(0,0,-150); road.receiveShadow=true; scene.add(road);
+const lineMat = new THREE.MeshBasicMaterial({color:0xe7dfc7});
+for(let z=55;z>-355;z-=12){
+  const line = new THREE.Mesh(new THREE.BoxGeometry(.16,.025,5),lineMat);
+  line.position.set(0,.025,z); scene.add(line);
+}
+for(const x of [-6.5,6.5]){
+ const edge = new THREE.Mesh(new THREE.BoxGeometry(.18,.08,420),new THREE.MeshStandardMaterial({color:0xc6c0a9}));
+ edge.position.set(x,.03,-150); scene.add(edge);
+}
+
+const car = new THREE.Group(); scene.add(car);
+const paint = new THREE.MeshStandardMaterial({color:0x263e55,metalness:.68,roughness:.27});
+const trim = new THREE.MeshStandardMaterial({color:0x11171d,roughness:.78});
+const glass = new THREE.MeshStandardMaterial({color:0x142632,metalness:.3,roughness:.16});
+const chrome = new THREE.MeshStandardMaterial({color:0xaeb9c0,metalness:.85,roughness:.22});
+const rubber = new THREE.MeshStandardMaterial({color:0x090b0e,roughness:.98});
+const lamp = new THREE.MeshStandardMaterial({color:0xfff0c5,emissive:0xb28d4b,emissiveIntensity:.55});
+const redLamp = new THREE.MeshStandardMaterial({color:0xa51e20,emissive:0x550808,emissiveIntensity:.4});
+
+function box(parent, size, pos, mat, cast=true){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);
+ m.position.set(...pos); m.castShadow=cast; m.receiveShadow=true; parent.add(m); return m;
+}
+// Body shell, bumpers, wheel arches and side trim.
+box(car,[2.12,.62,4.35],[0,.82,0],paint);
+box(car,[1.96,.15,1.12],[0,1.17,-1.58],paint);
+box(car,[2.08,.20,.22],[0,.48,-2.19],trim);
+box(car,[2.08,.20,.22],[0,.48,2.19],trim);
+box(car,[1.98,.10,1.02],[0,.53,1.68],trim);
+box(car,[.10,.12,2.35],[-1.075,.48,.02],trim);
+box(car,[.10,.12,2.35],[1.075,.48,.02],trim);
+
+// Cabin with windshield, rear glass and side window panels.
+box(car,[1.78,.76,2.26],[0,1.55,.08],glass);
+box(car,[1.84,.12,2.18],[0,1.99,.08],paint);
+box(car,[1.86,.10,.12],[0,1.22,-.98],paint);
+box(car,[1.86,.10,.12],[0,1.22,1.12],paint);
+// Window pillars and visible side-window divisions.
+for(const x of [-.91,.91]){
+ for(const z of [-.98,.08,1.08]) box(car,[.07,.78,.08],[x,1.57,z],paint);
+ box(car,[.07,.72,1.92],[x,1.58,.06],glass,false);
+}
+// Hood creases, grille and front/rear details.
+box(car,[.76,.25,.055],[0,.91,-2.205],trim);
+box(car,[.56,.06,.045],[0,1.02,-2.24],chrome,false);
+for(const x of [-.72,.72]){
+ const head=box(car,[.48,.18,.07],[x,1.04,-2.20],lamp,false);
+ box(car,[.36,.36,.07],[x,1.03,2.20],redLamp,false);
+ box(car,[.13,.08,.08],[x,.66,-2.20],chrome,false);
+ // Door handles and mirrors.
+ box(car,[.20,.045,.045],[x<0?-1.075:1.075,1.12,-.15],chrome,false);
+ const mirror=box(car,[.22,.16,.30],[x<0?-1.10:1.10,1.48,-.82],trim);
+ mirror.rotation.y=x<0?-.12:.12;
+}
+// Roof rails.
+for(const x of [-.72,.72]){
+ box(car,[.07,.08,1.75],[x,2.08,.05],chrome,false);
+}
+// Wheel assemblies with separate steering pivots and visible hubs.
+const wheelPivots=[];
+const wheelMeshes=[];
+for(const x of [-1.08,1.08]) for(const z of [-1.42,1.42]){
+ const pivot=new THREE.Group(); pivot.position.set(x,.43,z); car.add(pivot); wheelPivots.push({pivot,front:z<0});
+ const tire=new THREE.Mesh(new THREE.CylinderGeometry(.405,.405,.27,28),rubber);
+ tire.rotation.z=Math.PI/2; tire.castShadow=true; pivot.add(tire); wheelMeshes.push(tire);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(.245,.245,.285,24),chrome);
+ rim.rotation.z=Math.PI/2; pivot.add(rim);
+ const center=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.30,16),trim);
+ center.rotation.z=Math.PI/2; pivot.add(center);
+ for(let k=0;k<5;k++){
+  const spoke=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.22),chrome);
+  spoke.position.set(0,0,0); spoke.rotation.x=k*Math.PI/5; pivot.add(spoke);
+ }
+}
+// Interior visible through the glass and used by the cockpit camera.
+const interior = new THREE.Group(); car.add(interior);
+const cabinDark=new THREE.MeshStandardMaterial({color:0x171c22,roughness:.88});
+const seatMat=new THREE.MeshStandardMaterial({color:0x252b31,roughness:.9});
+box(interior,[1.62,.14,1.92],[0,1.22,.10],cabinDark,false);
+box(interior,[1.55,.18,.34],[0,1.39,-.82],cabinDark,false); // dashboard
+for(const x of [-.48,.48]){
+ box(interior,[.48,.62,.48],[x,1.42,.48],seatMat,false);
+ box(interior,[.48,.48,.16],[x,1.82,.65],seatMat,false);
+}
+box(interior,[.42,.10,.38],[0,1.34,-.35],trim,false); // center console
+const steering=new THREE.Mesh(new THREE.TorusGeometry(.22,.025,8,24),trim);
+steering.position.set(-.48,1.55,-.78); steering.rotation.y=Math.PI/2; interior.add(steering); steeringWheelMesh=steering;
+box(interior,[.18,.10,.08],[-.48,1.55,-.78],chrome,false);
+// Instrument cluster and center display details.
+box(interior,[.66,.24,.20],[-.48,1.55,-.88],cabinDark,false);
+for(const x of [-.66,-.30]){
+ const gauge=new THREE.Mesh(new THREE.CircleGeometry(.105,24),new THREE.MeshBasicMaterial({color:0x8da9b6}));
+ gauge.position.set(x,1.57,-.775); gauge.rotation.y=Math.PI; interior.add(gauge);
+ const needle=new THREE.Mesh(new THREE.BoxGeometry(.012,.075,.012),new THREE.MeshBasicMaterial({color:0xe4b46f}));
+ needle.position.set(x,1.57,-.765); needle.rotation.z=-.55; interior.add(needle);
+}
+box(interior,[.48,.28,.035],[-.02,1.57,-.84],glass,false);
+box(interior,[.42,.035,.025],[-.02,1.69,-.81],chrome,false);
+for(const x of [-.20,-.08,.04,.16]){
+ box(interior,[.025,.10,.025],[x,1.38,-.78],chrome,false);
+}
+// Front footwell and pedals.
+box(interior,[.58,.08,.52],[-.48,1.12,-.78],trim,false);
+for(const x of [-.65,-.38]){
+ const pedal=box(interior,[.10,.16,.035],[x,1.20,-.91],chrome,false);
+ pedal.rotation.x=-.18;
+}
+
+car.position.set(0,0,12);
+
+
+// Lightweight traffic prototype: AI cars follow fixed lanes and obey a visible signal.
+const trafficCars=[];
+const trafficColors=[0x9b3030,0x263f55,0xb8b8b0,0x303438,0x8a6b42];
+function makeTrafficCar(color, x, z, direction=1){
+ const group=new THREE.Group();
+ const mat=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.36});
+ const windowMat=new THREE.MeshStandardMaterial({color:0x172630,metalness:.2,roughness:.2});
+ const tireMat=new THREE.MeshStandardMaterial({color:0x101215,roughness:.95});
+ const shell=new THREE.Mesh(new THREE.BoxGeometry(1.85,.62,3.65),mat);
+ shell.position.y=.72; shell.castShadow=true; group.add(shell);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.48,.62,1.75),windowMat);
+ top.position.set(0,1.27,-.02); top.castShadow=true; group.add(top);
+ for(const wx of [-.96,.96]) for(const wz of [-1.15,1.15]){
+   const t=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.2,16),tireMat);
+   t.rotation.z=Math.PI/2;t.position.set(wx,.34,wz);group.add(t);
+ }
+ const lamps=new THREE.MeshStandardMaterial({color:0xffe9b5,emissive:0x80633c});
+ for(const lx of [-.58,.58]){
+   const l=new THREE.Mesh(new THREE.BoxGeometry(.28,.12,.04),lamps);
+   l.position.set(lx,.82,-1.85);group.add(l);
+ }
+ group.position.set(x,0,z);
+ if(direction<0) group.rotation.y=Math.PI;
+ scene.add(group);
+ return {group,x,z,direction,speed:8+Math.random()*3,stopped:false};
+}
+for(let i=0;i<5;i++){
+ const lane=i%2===0?-2.7:2.7;
+ const z=-18-i*22;
+ trafficCars.push(makeTrafficCar(trafficColors[i],lane,z,1));
+}
+
+// Pedestrians: sidewalk walkers and controlled zebra-crossing walkers.
+const pedestrians=[];
+function makePedestrian(x,z,phase,kind='sidewalk',direction=1){
+ const g=new THREE.Group();
+ const skin=new THREE.MeshStandardMaterial({color:0xc58f70});
+ const clothes=new THREE.MeshStandardMaterial({color:phase%2?0x344f70:0x76513e});
+ const pants=new THREE.MeshStandardMaterial({color:0x252b31});
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),skin);
+ head.position.y=1.48;g.add(head);
+ const torso=new THREE.Mesh(new THREE.CylinderGeometry(.17,.22,.62,10),clothes);
+ torso.position.y=1.02;g.add(torso);
+ for(const sx of [-.11,.11]){
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.10,.48,.12),pants);
+  leg.position.set(sx,.48,0);g.add(leg);
+ }
+ g.position.set(x,0,z);scene.add(g);
+ return {group:g,baseX:x,baseZ:z,phase,kind,direction,
+   crossing:false,progress:0,wait:Math.random()*4};
+}
+for(let i=0;i<4;i++) pedestrians.push(makePedestrian(i%2?8.4:-8.4,-42-i*8,i,'sidewalk',i%2?1:-1));
+pedestrians.push(makePedestrian(-8.2,-61.2,4,'crossing',1));
+pedestrians.push(makePedestrian(8.2,-61.2,5,'crossing',-1));
+// Traffic light assembly at the end of the visible straight.
+const signal = new THREE.Group();
+const poleMat=new THREE.MeshStandardMaterial({color:0x303941,metalness:.65,roughness:.4});
+const housingMat=new THREE.MeshStandardMaterial({color:0x11171d,roughness:.7});
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(.10,.14,6.4,10),poleMat);
+pole.position.set(7.2,3.2,-68);signal.add(pole);
+const arm=new THREE.Mesh(new THREE.BoxGeometry(7.5,.12,.12),poleMat);
+arm.position.set(3.45,6.25,-68);signal.add(arm);
+const housing=new THREE.Mesh(new THREE.BoxGeometry(.72,1.85,.48),housingMat);
+housing.position.set(.25,5.15,-68);signal.add(housing);
+const bulbs=[];
+for(let i=0;i<3;i++){
+ const bulb=new THREE.Mesh(
+  new THREE.SphereGeometry(.19,16,12),
+  new THREE.MeshStandardMaterial({color:[0x4b1111,0x4a3510,0x123c20][i],emissive:[0x120000,0x120900,0x001407][i]})
+ );
+ bulb.position.set(.25,5.72-i*.57,-67.72);signal.add(bulb);bulbs.push(bulb);
+}
+scene.add(signal);
+const stopLine=new THREE.Mesh(new THREE.BoxGeometry(12,.035,.32),new THREE.MeshBasicMaterial({color:0xf0e8d7}));
+stopLine.position.set(0,.04,-62);scene.add(stopLine);
+
+// Small intersection and pedestrian crossing.
+const crossRoad=new THREE.Mesh(new THREE.PlaneGeometry(42,10),roadMat);
+crossRoad.rotation.x=-Math.PI/2;crossRoad.position.set(0,.012,-68);scene.add(crossRoad);
+for(let i=-5;i<=5;i++){
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.55,.035,3.2),lineMat);
+ stripe.position.set(i*1.05,.045,-61.2);scene.add(stripe);
+}
+
+let signalTime=0, signalPhase='green';
+function setSignal(phase){
+ signalPhase=phase;
+ const colors={
+  red:[0xff2525,0x120000,0x100000],
+  yellow:[0x180900,0xffc52e,0x100900],
+  green:[0x100900,0x100900,0x36ed65]
+ };
+ const emissive={
+  red:[0xff0808,0x000000,0x000000],
+  yellow:[0x000000,0xffa800,0x000000],
+  green:[0x000000,0x000000,0x14e84a]
+ };
+ bulbs.forEach((b,i)=>{
+  b.material.color.setHex(colors[phase][i]);
+  b.material.emissive.setHex(emissive[phase][i]);
+  b.material.emissiveIntensity=(phase==='red'&&i===0)||(phase==='yellow'&&i===1)||(phase==='green'&&i===2)?1.7:.08;
+ });
+ const label={red:'قرمز',yellow:'زرد',green:'سبز'};
+ const el=document.getElementById('trafficState');
+ if(el) el.textContent='چراغ: '+label[phase];
+}
+setSignal('green');
+
+function tree(x,z,scale=1){
+ const g=new THREE.Group();
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.2*scale,1.5*scale,7),new THREE.MeshStandardMaterial({color:0x59402c}));
+ trunk.position.y=.75*scale;g.add(trunk);
+ const crown=new THREE.Mesh(new THREE.ConeGeometry(.9*scale,2.7*scale,8),new THREE.MeshStandardMaterial({color:0x254a35,roughness:1}));
+ crown.position.y=2.5*scale;g.add(crown);g.position.set(x,0,z);scene.add(g);
+}
+function building(x,z,w,h,d,color){
+ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.9}));
+ b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);
+}
+for(let i=0;i<65;i++){
+ const z=40-i*6.3;
+ if(i%3===0){building(-14-(i%4)*2,z,5,5+(i%5)*2,5,0x777f84);building(15+(i%3)*2,z,6,7+(i%4)*2,6,0x8b8980);}
+ else {tree(-12-(i%4)*2,z,0.8+(i%3)*.15);tree(12+(i%5)*1.5,z,0.8+(i%4)*.12);}
+}
+
+let speed=0, steer=0, started=false, cameraMode='chase', yawRate=0, verticalBob=0, steeringWheelMesh=null;
+let throttleInput=0, brakeInput=0;
+let driveMode='normal';
+let rideHeight='normal';
+const rideHeightValues={low:-.13,normal:0,high:.17};
+let hornCooldown=0;
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('#touch button').forEach(b=>{
+ const k=b.dataset.key;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
+});
+document.getElementById('start').onclick=async()=>{
+ started=true;
+ initEngineAudio(); if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+ document.getElementById('menu').style.display='none';
+ try{
+   if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+   if(screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+ }catch(err){ /* Some browsers do not allow programmatic orientation locking. */ }
+};
+document.getElementById('reset').onclick=()=>{car.position.set(0,rideHeightValues[rideHeight],12);car.rotation.y=0;speed=0;yawRate=0;};
+document.getElementById('camera').onclick=()=>{
+ cameraMode=cameraMode==='chase'?'cockpit':'chase';
+ document.getElementById('camera').textContent='تغییر دوربین: '+(cameraMode==='chase'?'بیرونی':'داخل کابین');
+};
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='c'){
+ cameraMode=cameraMode==='chase'?'cockpit':'chase';
+ document.getElementById('camera').textContent='تغییر دوربین: '+(cameraMode==='chase'?'بیرونی':'داخل کابین');
+}});
+document.getElementById('rideHeight').onchange=e=>{
+ rideHeight=e.target.value;
+};
+document.getElementById('driveMode').onchange=e=>{
+ driveMode=e.target.value;
+};
+document.getElementById('quality').onchange=e=>{
+ const q=e.target.value;
+ const ratio=q==='low'?.75:q==='medium'?1:q==='high'?1.35:1.7;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,ratio));
+ sun.shadow.mapSize.setScalar(q==='low'?512:q==='medium'?1024:q==='high'?1536:2048);
+ renderer.shadowMap.enabled=q!=='low';
+};
+document.getElementById('environment').onchange=e=>{
+ const v=e.target.value;
+ groundMat.color.set(v==='forest'?0x35533b:v==='mountain'?0x77766b:0x536b4a);
+ scene.background.set(v==='mountain'?0xb0bbc5: v==='forest'?0x829c91:0x9db5c6);
+ scene.fog.color.copy(scene.background);
+};
+
+// Procedural engine sound using Web Audio. Audio starts only after a user gesture.
+let audioCtx=null, engineOsc=null, engineGain=null, engineFilter=null, trafficOsc=null, trafficGain=null, audioEnabled=true;
+function initEngineAudio(){
+ if(audioCtx) return;
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC) return;
+ audioCtx=new AC();
+ engineOsc=audioCtx.createOscillator();
+ engineOsc.type='sawtooth';
+ engineFilter=audioCtx.createBiquadFilter();
+ engineFilter.type='lowpass'; engineFilter.frequency.value=260;
+ engineGain=audioCtx.createGain(); engineGain.gain.value=0;
+ engineOsc.connect(engineFilter); engineFilter.connect(engineGain); engineGain.connect(audioCtx.destination);
+ engineOsc.start();
+ trafficOsc=audioCtx.createOscillator();
+ trafficOsc.type='triangle';trafficOsc.frequency.value=62;
+ trafficGain=audioCtx.createGain();trafficGain.gain.value=0;
+ trafficOsc.connect(trafficGain);trafficGain.connect(audioCtx.destination);trafficOsc.start();
+}
+function updateEngineAudio(){
+ if(!audioCtx||!engineOsc) return;
+ const now=audioCtx.currentTime;
+ const rpmLike=700+Math.abs(speed)*105+throttleInput*850;
+ engineOsc.frequency.setTargetAtTime(38+rpmLike/18,now,.08);
+ engineFilter.frequency.setTargetAtTime(150+rpmLike*.48,now,.1);
+ const volume=audioEnabled&&started?.025+throttleInput*.025:0;
+ engineGain.gain.setTargetAtTime(volume,now,.08);
+ if(trafficGain) trafficGain.gain.setTargetAtTime(audioEnabled&&started?.006:0,now,.25);
+}
+
+function playHorn(){
+ if(!audioCtx) initEngineAudio();
+ if(!audioCtx) return;
+ if(audioCtx.state==='suspended') audioCtx.resume();
+ const osc=audioCtx.createOscillator();
+ const gain=audioCtx.createGain();
+ osc.type='square';osc.frequency.setValueAtTime(390,audioCtx.currentTime);
+ osc.frequency.setValueAtTime(480,audioCtx.currentTime+.12);
+ gain.gain.setValueAtTime(.0001,audioCtx.currentTime);
+ gain.gain.exponentialRampToValueAtTime(.12,audioCtx.currentTime+.025);
+ gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.42);
+ osc.connect(gain);gain.connect(audioCtx.destination);
+ osc.start();osc.stop(audioCtx.currentTime+.44);
+}
+document.getElementById('horn').onclick=playHorn;
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!e.repeat)playHorn();});
+document.getElementById('audio').onclick=()=>{
+ audioEnabled=!audioEnabled;
+ document.getElementById('audio').textContent='صدای موتور: '+(audioEnabled?'روشن':'خاموش');
+ if(audioEnabled) initEngineAudio();
+};
+// Collision helpers use conservative circular footprints for stable arcade-style avoidance.
+function nearFootprints(ax,az,bx,bz,rx,rz){
+ const dx=(ax-bx)/rx, dz=(az-bz)/rz;
+ return dx*dx+dz*dz<1;
+}
+function laneIsClear(x,z,ignore,range=13){
+ return trafficCars.every(other=>other===ignore ||
+   !nearFootprints(x,z,other.x,other.z,2.25,range));
+}
+function playerTrafficGap(){
+ let gap=Infinity;
+ for(const npc of trafficCars){
+  if(Math.abs(car.position.x-npc.group.position.x)<1.85){
+   const dz=car.position.z-npc.group.position.z;
+   if(dz>0 && dz<gap) gap=dz;
+  }
+ }
+ return gap;
+}
+function pedestrianInPlayerPath(){
+ return pedestrians.some(p=>{
+  const pos=p.group.position;
+  return Math.abs(pos.x-car.position.x)<1.35 &&
+         Math.abs(pos.z-car.position.z)<2.5 &&
+         p.kind==='crossing' && p.crossing;
+ });
+}
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(started){
+  const gas=keys.w||keys.arrowup;
+  const brake=keys.s||keys.arrowdown;
+  const handbrake=keys[' '];
+  throttleInput=gas?1:0; brakeInput=brake?1:0;
+
+  // Four distinct throttle maps and speed limits.
+  const modes={
+    eco:{drive:9.0,reverse:22,brake:25,max:34},
+    normal:{drive:13.5,reverse:31,brake:29,max:48},
+    sport:{drive:18.5,reverse:34,brake:32,max:58},
+    sportplus:{drive:23,reverse:38,brake:35,max:68}
+  };
+  const tune=modes[driveMode]||modes.normal;
+  if(gas){
+    const drive=speed<0?tune.reverse:tune.drive;
+    speed += drive*dt;
+  }else if(brake){
+    if(speed>1.0) speed=Math.max(0,speed-tune.brake*dt);
+    else speed-=10*dt;
+  }else{
+    speed *= Math.pow(driveMode==='eco'?.985:.992,dt*60);
+    if(Math.abs(speed)<.08) speed=0;
+  }
+  if(handbrake) speed *= Math.pow(.90,dt*60);
+  speed=THREE.MathUtils.clamp(speed,-8,tune.max);
+
+  const steerInput=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);
+  steer=THREE.MathUtils.damp(steer,steerInput,7,dt);
+  if(steeringWheelMesh) steeringWheelMesh.rotation.z=-steer*.62;
+  const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/12,.12,1);
+  const desiredYaw=steer*speedFactor*(speed>=0?1:-1)*.82;
+  yawRate=THREE.MathUtils.damp(yawRate,desiredYaw,3.2,dt);
+  car.rotation.y += yawRate*dt;
+
+  const forward=new THREE.Vector3(Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));
+  car.position.addScaledVector(forward,speed*dt);
+  car.position.x=THREE.MathUtils.clamp(car.position.x,-5.15,5.15);
+  // A conservative player/NPC overlap guard prevents vehicles from interpenetrating.
+  for(const npc of trafficCars){
+    if(!npc.turning && nearFootprints(car.position.x,car.position.z,npc.group.position.x,npc.group.position.z,1.75,3.1)){
+      car.position.z=Math.max(car.position.z,npc.group.position.z+3.15);
+      speed=Math.min(speed,0);
+    }
+  }
+
+  // Cycle the traffic signal: green 9s, yellow 2s, red 8s.
+  signalTime += dt;
+  const cycle=signalTime%19;
+  const nextPhase=cycle<9?'green':cycle<11?'yellow':'red';
+  if(nextPhase!==signalPhase) setSignal(nextPhase);
+
+  // AI traffic: maintain headway, change lanes only when the target lane is clear,
+  // stop at red/yellow, and perform controlled turns at the intersection.
+  trafficCars.forEach((npc,idx)=>{
+    if(npc.turning){
+      npc.turnTimer+=dt;
+      npc.group.position.x += npc.turnDirection*3.4*dt;
+      npc.group.position.z = -68;
+      npc.group.rotation.y = npc.turnDirection>0 ? Math.PI/2 : -Math.PI/2;
+      if(Math.abs(npc.group.position.x)>18){
+        npc.turning=false;
+        npc.group.position.set(idx%2===0?-2.7:2.7,0,24+idx*9);
+        npc.x=npc.group.position.x;npc.z=npc.group.position.z;
+        npc.targetX=npc.x;npc.turned=false;
+        npc.group.rotation.y=0;
+      }
+      return;
+    }
+
+    let targetSpeed=npc.speed;
+    // Following distance: progressively slow down rather than closing on the car ahead.
+    const ahead=trafficCars
+      .filter(other=>other!==npc && !other.turning &&
+        Math.abs(other.x-npc.x)<1.25 && other.z<npc.z)
+      .sort((u,v)=>v.z-u.z)[0];
+    if(ahead){
+      const gap=npc.z-ahead.z;
+      if(gap<12) targetSpeed=Math.min(targetSpeed,Math.max(0,(gap-4)*1.15));
+      if(gap<8){
+        const alternate=npc.x<0?2.7:-2.7;
+        if(laneIsClear(alternate,npc.z,npc,16)) npc.targetX=alternate;
+        else targetSpeed=Math.min(targetSpeed,Math.max(0,(gap-3)*.8));
+      }
+    }
+
+    // The signal controls the stop line and crossing. Cars never enter on red/yellow.
+    if(signalPhase!=='green' && npc.z<-28 && npc.z>-57){
+      targetSpeed=0;
+    }
+    // Stop behind a pedestrian currently crossing.
+    if(pedestrians.some(p=>p.kind==='crossing' && p.crossing &&
+       Math.abs(p.group.position.z+61.2)<2.8 && npc.z<-50 && npc.z>-76)){
+      if(npc.z<-48 && npc.z>-61) targetSpeed=0;
+    }
+
+    // Return gradually to the normal lane after a safe overtake.
+    if(npc.targetX===undefined) npc.targetX=npc.x;
+    if(!ahead && Math.abs(npc.x-npc.targetX)<.18){
+      const home=npc.homeX===undefined?npc.x:npc.homeX;
+      if(laneIsClear(home,npc.z,npc,12)) npc.targetX=home;
+    }
+    npc.x=THREE.MathUtils.damp(npc.x,npc.targetX,2.1,dt);
+    npc.z-=targetSpeed*dt;
+
+    // Selected vehicles turn across the junction only while the signal is green.
+    if(signalPhase==='green' && idx%3===0 && !npc.turned && npc.z<=-66){
+      npc.turned=true;npc.turning=true;
+      npc.turnDirection=idx%2===0?1:-1;
+      npc.turnTimer=0;
+      npc.group.position.set(npc.x,0,-68);
+      npc.group.rotation.y=npc.turnDirection>0?Math.PI/2:-Math.PI/2;
+      return;
+    }
+
+    if(npc.z < -145){
+      npc.z=22+Math.random()*28;
+      npc.x=idx%2===0?-2.7:2.7;
+      npc.homeX=npc.x;npc.targetX=npc.x;npc.turned=false;
+    }
+    npc.group.position.set(npc.x,0,npc.z);
+  });
+
+  // Pedestrians use the sidewalks as default. Crossing starts only during vehicle red
+  // and each pedestrian waits until the zebra crossing is clear.
+  const crossingBusy=trafficCars.some(npc=>!npc.turning &&
+    npc.z<-48 && npc.z>-75 && Math.abs(npc.x)<5.2);
+  pedestrians.forEach((ped,i)=>{
+    ped.phase+=dt;
+    if(ped.kind==='sidewalk'){
+      ped.group.position.x=ped.baseX;
+      ped.group.position.z=ped.baseZ+Math.sin(ped.phase*.42)*1.7;
+      ped.group.rotation.y=ped.direction>0?0:Math.PI;
+      return;
+    }
+    ped.wait=Math.max(0,ped.wait-dt);
+    if(!ped.crossing && signalPhase==='red' && !crossingBusy && ped.wait<=0){
+      ped.crossing=true;
+      ped.progress=0;
+    }
+    if(ped.crossing){
+      ped.progress+=dt*.75;
+      const t=Math.min(1,ped.progress);
+      const smooth=t*t*(3-2*t);
+      const from=ped.direction>0?-8.2:8.2;
+      const to=-from;
+      ped.group.position.x=from+(to-from)*smooth;
+      ped.group.position.z=-61.2+Math.sin(t*Math.PI)*.18;
+      ped.group.rotation.y=ped.direction>0?Math.PI/2:-Math.PI/2;
+      if(t>=1){
+        ped.crossing=false;
+        ped.baseX=to;
+        ped.direction*=-1;
+        ped.wait=3.5+((i%3)*1.2);
+      }
+    }else{
+      ped.group.position.x=ped.baseX;
+      ped.group.position.z=-61.2;
+    }
+  });
+
+  // Player safety response: brake before reaching a traffic vehicle or a crossing pedestrian.
+  const trafficGap=playerTrafficGap();
+  if(trafficGap<7.5 && speed>0){
+    speed=Math.max(0,speed-(7.5-trafficGap)*5.5*dt-10*dt);
+  }
+  if(pedestrianInPlayerPath() && speed>0){
+    speed=Math.max(0,speed-32*dt);
+  }
+  hornCooldown=Math.max(0,hornCooldown-dt);
+
+  // Front wheels visibly steer; all wheels rotate with vehicle speed.
+  wheelPivots.forEach(({pivot,front})=>{pivot.rotation.y=front?-steer*.42:0;});
+  wheelMeshes.forEach(w=>{w.rotation.x-=speed*dt/.405;});
+
+  // Small suspension response over acceleration and steering.
+  const targetBob=(Math.abs(yawRate)*.035)+(throttleInput*.012)-(brakeInput*.018);
+  verticalBob=THREE.MathUtils.damp(verticalBob,targetBob,5,dt);
+  car.position.y=rideHeightValues[rideHeight]+verticalBob;
+
+  if(cameraMode==='chase'){
+    const desiredCamera=new THREE.Vector3(
+      car.position.x+Math.sin(car.rotation.y)*7,
+      car.position.y+5.1,
+      car.position.z+Math.cos(car.rotation.y)*8
+    );
+    camera.position.lerp(desiredCamera,.075);
+    camera.lookAt(car.position.x,1.05,car.position.z-1.6);
+  }else{
+    const cockpitPos=new THREE.Vector3(-.48,1.62,-.48);
+    cockpitPos.applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);
+    camera.position.copy(car.position).add(cockpitPos);
+    const look=new THREE.Vector3(Math.sin(car.rotation.y),.02,-Math.cos(car.rotation.y));
+    camera.lookAt(camera.position.clone().add(look));
+  }
+  document.getElementById('kmh').textContent=Math.round(Math.abs(speed)*3.6).toLocaleString('fa-IR');
+  const modeNames={eco:'اکو',normal:'نرمال',sport:'اسپرت',sportplus:'اسپرت+'};
+  const heightNames={low:'پایین',normal:'عادی',high:'بالا'};
+  const status=document.getElementById('trafficState');
+  if(status) status.textContent='چراغ: '+({red:'قرمز',yellow:'زرد',green:'سبز'}[signalPhase])+
+    ' | '+modeNames[driveMode]+' | ارتفاع '+heightNames[rideHeight];
+  updateEngineAudio();
+ }
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
