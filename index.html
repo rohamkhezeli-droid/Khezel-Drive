@@ -221,7 +221,7 @@ for(const x of [-.48,.48]){
 }
 box(interior,[.42,.10,.38],[0,1.34,-.35],trim,false); // center console
 const steering=new THREE.Mesh(new THREE.TorusGeometry(.22,.025,8,24),trim);
-steering.position.set(-.48,1.55,-.78); steering.rotation.y=Math.PI/2; interior.add(steering); steeringWheelMesh=steering;
+steering.position.set(-.48,1.55,-.78); steering.rotation.y=Math.PI/2; interior.add(steering);
 box(interior,[.18,.10,.08],[-.48,1.55,-.78],chrome,false);
 // Instrument cluster and center display details.
 box(interior,[.66,.24,.20],[-.48,1.55,-.88],cabinDark,false);
@@ -372,6 +372,7 @@ for(let i=0;i<65;i++){
 }
 
 let speed=0, steer=0, started=false, cameraMode='chase', yawRate=0, verticalBob=0, steeringWheelMesh=null;
+steeringWheelMesh=steering;
 let throttleInput=0, brakeInput=0;
 let driveMode='normal';
 let rideHeight='normal';
