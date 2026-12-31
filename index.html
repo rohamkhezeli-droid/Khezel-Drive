@@ -40,6 +40,21 @@
     #orientation{display:flex}
   }
   @media(min-width:901px){#touch{display:none}}
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  #menu {
+    position: fixed !important;
+    top: 10px !important;
+    bottom: 10px !important;
+    right: 10px !important;
+    width: min(42vw, 360px) !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y !important;
+    z-index: 20 !important;
+  }
+}
 </style>
 </head>
 <body>
